@@ -1498,8 +1498,17 @@
   .rk-table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:12.5px}
   .rk-table th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--text-3);padding:0 8px 2px}
   .rk-table td{padding:7px 8px;background:var(--bg-soft);border-top:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle}
-  .rk-table tr td:first-child{border-left:1px solid var(--border);border-radius:9px 0 0 9px}
+  .rk-table tr td:first-child{border-left:1px solid var(--border);border-radius:9px 0 0 9px;box-shadow:inset 3px 0 0 var(--border-strong)}
   .rk-table tr td:last-child{border-right:1px solid var(--border);border-radius:0 9px 9px 0}
+  .rk-table tr.rk-row-high td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+  .rk-table tr.rk-row-medium td:first-child{box-shadow:inset 3px 0 0 var(--amber)}
+  .rk-table tr.rk-row-low td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+  .rk-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 10px}
+  .rk-toolbar input[type=text]{flex:1 1 180px;min-width:160px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);font:inherit;color:inherit}
+  .rk-toolbar select{padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);font:inherit;color:inherit}
+  .rk-toolbar input[type=text]:focus,.rk-toolbar select:focus{outline:none;border-color:var(--accent)}
+  .rk-toolbar label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);white-space:nowrap}
+  .rk-toolbar .rk-count{font-size:11.5px;color:var(--text-3);margin-left:auto;white-space:nowrap}
   .rk-table input[type=text],.rk-table select{border:1px solid transparent;background:transparent;font:inherit;color:inherit;width:100%;border-radius:6px;padding:3px 5px}
   .rk-table input[type=text]:hover,.rk-table select:hover{border-color:var(--border-strong)}
   .rk-table input[type=text]:focus,.rk-table select:focus{outline:none;border-color:var(--accent);background:var(--bg)}
@@ -5391,6 +5400,12 @@ const rkOpts = (opts, cur) => '<option value="">—</option>' +
 
 function rSave(p, fn){ const c = charterOf(p); fn(c); stamp(p); save(); renderRisks(); }
 
+/* register toolbar state: a search/filter/sort pass over the table only — the
+   matrix and the before/after bars below it always reflect every risk, so
+   narrowing the register to find something never makes the project's overall
+   exposure picture look smaller than it is */
+let riskUi = {q:'', status:'all', band:'all', sort:'manual', showRes: lsGet('dm-riskres') !== '0'};
+
 /* 5×5 probability × impact grid; each classified risk is a numbered dot. When a risk
    also has a residual rating, a second hollow dot (joined by a dashed arrow) shows where
    it moved to after mitigation — the before/after in one picture instead of two tables. */
@@ -5444,11 +5459,29 @@ function renderRisks(){
   const residualTotal = withRes.reduce((a,r)=>a+riskResScore(r), 0);
   const maxBar = Math.max(inherentTotal, residualTotal, 1);
 
+  /* filter + sort the register only; the index shown (and used in row(), below)
+     always comes from the unfiltered array, so it keeps matching the numbered
+     dot for the same risk in the matrix no matter how the table is sorted */
+  const q = riskUi.q.trim().toLowerCase();
+  let visRisks = risks.filter(r => {
+    if(riskUi.status !== 'all' && (r.status||'open') !== riskUi.status) return false;
+    if(riskUi.band !== 'all' && riskBand(riskScore(r)) !== riskUi.band) return false;
+    if(q){
+      const owner = r.ownerId ? ((user(r.ownerId)||{}).name || '') : '';
+      const hay = [r.text, r.category, owner, r.trigger].join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if(riskUi.sort === 'score') visRisks = visRisks.slice().sort((a,b) => (riskScore(b)??-1) - (riskScore(a)??-1));
+  const filtered = visRisks.length !== risks.length;
+
   const num5 = [[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']];
-  const row = (r, idx) => {
+  const row = r => {
+    const idx = risks.indexOf(r);
     const score = riskScore(r), resScore = riskResScore(r);
     const mt = r.taskId ? db.tasks.find(x=>x.id===r.taskId && !x.deleted) : null;
-    return `<tr data-rkid="${r.id}">
+    return `<tr data-rkid="${r.id}" class="rk-row-${riskBand(score)}">
       <td style="width:22px;text-align:center;color:var(--text-3);font-weight:700">${idx+1}</td>
       <td style="min-width:190px"><input type="text" data-rkf="text" value="${esc(r.text||'')}" placeholder="${LX('Describe the risk…','Describe the risk…')}"></td>
       <td style="min-width:100px"><input type="text" data-rkf="category" value="${esc(r.category||'')}" placeholder="${LX('Category','Category')}"></td>
@@ -5459,15 +5492,19 @@ function renderRisks(){
       <td style="min-width:110px"><select data-rkf="strategy">${rkOpts(RISK_STRATS.map(s=>[s,RISK_STRAT_LABEL[s]]), r.strategy)}</select></td>
       <td style="min-width:140px"><input type="text" data-rkf="trigger" value="${esc(r.trigger||'')}" placeholder="${LX('Early warning sign…','Early warning sign…')}"></td>
       <td style="min-width:90px"><select data-rkf="status">${rkOpts(RISK_STATUSES.map(s=>[s,RISK_STATUS_LABEL[s]]), r.status)}</select></td>
-      <td style="width:54px"><select data-rkf="resProbability">${rkOpts(num5, r.resProbability)}</select></td>
+      ${riskUi.showRes ? `<td style="width:54px"><select data-rkf="resProbability">${rkOpts(num5, r.resProbability)}</select></td>
       <td style="width:54px"><select data-rkf="resImpact">${rkOpts(num5, r.resImpact)}</select></td>
-      <td style="width:38px;text-align:center"><span class="rk-score ${resScore==null?'none':''}" style="background:${riskColor(resScore)}">${resScore??'—'}</span></td>
+      <td style="width:38px;text-align:center"><span class="rk-score ${resScore==null?'none':''}" style="background:${riskColor(resScore)}">${resScore??'—'}</span></td>` : ''}
       <td style="min-width:105px">${mt
         ? `<span class="ch-mit ${mt.completed?'done':''} ${isOverdue(mt)?'late':''}" data-goto="${mt.id}" title="${LX('Open the mitigation task','Open the mitigation task')}">${mt.completed?'✓':'→'} ${esc(mt.name.slice(0,22))}</span>`
         : `<button class="ch-mini" data-rkmit="${r.id}">+ ${LX('mitigation','mitigation')}</button>`}</td>
       <td style="width:22px"><button class="rk-del" data-rkdel="${r.id}" title="${LX('Remove','Remove')}">×</button></td>
     </tr>`;
   };
+
+  const statusOpts = ['all', ...RISK_STATUSES];
+  const bandOpts = ['all','high','medium','low','none'];
+  const bandLabel = {all:LX('All bands','All bands'), high:LX('High','High'), medium:LX('Medium','Medium'), low:LX('Low','Low'), none:LX('Unrated','Unrated')};
 
   $('#view').innerHTML = `<div class="charter" style="--pc:${p.color}">
     <div class="ch-grid">
@@ -5480,13 +5517,21 @@ function renderRisks(){
           <div class="rk-stat ${highCount?'warn':''}"><b>${highCount}</b><i>${LX('high exposure','high exposure')}</i></div>
           <div class="rk-stat ${needsAttn?'warn':''}"><b>${needsAttn}</b><i>${LX('rated but no owner/response','rated but no owner or response')}</i></div>
         </div>
-        ${risks.length ? `<div style="overflow-x:auto"><table class="rk-table">
+        ${risks.length ? `<div class="rk-toolbar">
+          <input type="text" id="rkSearch" value="${esc(riskUi.q)}" placeholder="${LX('Search risk, category, owner…','Search risk, category, owner…')}">
+          <select id="rkFStatus">${statusOpts.map(s=>`<option value="${s}" ${s===riskUi.status?'selected':''}>${s==='all'?LX('All statuses','All statuses'):RISK_STATUS_LABEL[s]}</option>`).join('')}</select>
+          <select id="rkFBand">${bandOpts.map(b=>`<option value="${b}" ${b===riskUi.band?'selected':''}>${bandLabel[b]}</option>`).join('')}</select>
+          <select id="rkSort"><option value="manual" ${riskUi.sort==='manual'?'selected':''}>${LX('Order added','Order added')}</option><option value="score" ${riskUi.sort==='score'?'selected':''}>${LX('Highest score first','Highest score first')}</option></select>
+          <label><input type="checkbox" id="rkShowRes" ${riskUi.showRes?'checked':''}> ${LX('Residual columns','Residual columns')}</label>
+          ${filtered ? `<span class="rk-count">${LX('Showing ','Showing ')}${visRisks.length}${LX(' of ',' of ')}${risks.length}</span>` : ''}
+        </div>
+        <div style="overflow-x:auto"><table class="rk-table">
           <thead><tr><th></th><th>${LX('Risk','Risk')}</th><th>${LX('Category','Category')}</th><th>${LX('Owner','Owner')}</th>
             <th>${LX('Prob.','Prob.')}</th><th>${LX('Impact','Impact')}</th><th>${LX('Score','Score')}</th>
             <th>${LX('Response','Response')}</th><th>${LX('Trigger','Trigger')}</th><th>${LX('Status','Status')}</th>
-            <th>${LX('Res. P','Res. P')}</th><th>${LX('Res. I','Res. I')}</th><th>${LX('Res. score','Res. score')}</th>
+            ${riskUi.showRes ? `<th>${LX('Res. P','Res. P')}</th><th>${LX('Res. I','Res. I')}</th><th>${LX('Res. score','Res. score')}</th>` : ''}
             <th>${LX('Mitigation','Mitigation')}</th><th></th></tr></thead>
-          <tbody>${risks.map(row).join('')}</tbody>
+          <tbody>${visRisks.length ? visRisks.map(row).join('') : `<tr><td colspan="${riskUi.showRes?14:11}" class="rk-empty">${LX('No risk matches these filters.','No risk matches these filters.')}</td></tr>`}</tbody>
         </table></div>` : `<div class="rk-empty">${LX('No risks logged yet for this project.','No risks logged yet for this project.')}</div>`}
         <div class="ch-add" id="rkAdd">+ ${LX('Add risk','Add risk')}</div>
       </section>
@@ -5524,6 +5569,14 @@ function renderRisks(){
 
 function bindRisks(p){
   const c = charterOf(p);
+  const search = $('#rkSearch');
+  if(search){
+    search.oninput = () => { riskUi.q = search.value; renderRisks(); const f = $('#rkSearch'); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); } };
+  }
+  const fStatus = $('#rkFStatus'); if(fStatus) fStatus.onchange = () => { riskUi.status = fStatus.value; renderRisks(); };
+  const fBand = $('#rkFBand'); if(fBand) fBand.onchange = () => { riskUi.band = fBand.value; renderRisks(); };
+  const sort = $('#rkSort'); if(sort) sort.onchange = () => { riskUi.sort = sort.value; renderRisks(); };
+  const showRes = $('#rkShowRes'); if(showRes) showRes.onchange = () => { riskUi.showRes = showRes.checked; lsSet('dm-riskres', riskUi.showRes?'1':'0'); renderRisks(); };
   document.querySelectorAll('[data-rkf]').forEach(el => {
     const commit = () => {
       const tr = el.closest('[data-rkid]'); if(!tr) return;
@@ -5539,6 +5592,7 @@ function bindRisks(p){
     if(el.tagName === 'SELECT') el.onchange = commit; else el.onblur = commit;
   });
   $('#rkAdd').onclick = () => {
+    riskUi.q = ''; riskUi.status = 'all'; riskUi.band = 'all'; /* so the new, still-unrated risk is never hidden by an active filter */
     rSave(p, cc => { cc.risks = cc.risks || []; cc.risks.push({id:uid(), text:'', level:'medium',
       category:'', ownerId:null, probability:null, impact:null, resProbability:null, resImpact:null,
       strategy:'', trigger:'', status:'open'}); });
