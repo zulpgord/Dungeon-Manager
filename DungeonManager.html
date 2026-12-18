@@ -9344,48 +9344,53 @@ function exportBarsSvg(before, after){
   </svg>`;
 }
 async function exportAlfaLavalPptx(){
-  if(typeof DecompressionStream === 'undefined' || typeof CompressionStream === 'undefined'){
-    toast('This browser can’t build the PowerPoint export — try a recent Chrome, Edge or Safari');
-    return;
-  }
-  const p = proj();
-  const c = charterOf(p);
-  const risks = (c.risks||[]).slice().sort((a,b) => (riskClassified(b)?riskScore(b):-1) - (riskClassified(a)?riskScore(a):-1));
-  const shown = risks.slice(0, 10);
-  const ts = projTasks(p.id);
-  const pct = ts.length ? Math.round(ts.filter(t=>t.completed).length / ts.length * 100) : 0;
-  const overdue = ts.filter(isOverdue).length;
-  const dueWeek = ts.filter(t => !t.completed && t.dueDate && t.dueDate >= todayStr() && t.dueDate <= todayStr(7)).length;
-  const lu = (p.updates||[])[0];
-  const classified = risks.filter(riskClassified);
-  const withRes = classified.filter(riskResClassified);
-  const inherentTotal = classified.reduce((a,r)=>a+riskScore(r), 0);
-  const residualTotal = withRes.reduce((a,r)=>a+riskResScore(r), 0);
-
-  const tokens = {
-    PROJECT_NAME: p.name, SUBTITLE: 'Project & Risk Status Report',
-    DATE: new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}),
-    STATUS: p.status || 'On track', PCT: pct + '%', OVERDUE: String(overdue), DUE_WEEK: String(dueWeek),
-    LATEST_UPDATE: lu ? lu.text : 'No status update posted yet.'
-  };
-  for(let i=0;i<10;i++){
-    const r = shown[i], tag = 'R'+(i+1);
-    if(r){
-      const score = riskClassified(r) ? riskScore(r) : null;
-      const band = score==null ? null : riskBand(score);
-      tokens[tag+'_TEXT'] = r.text || '(untitled risk)';
-      tokens[tag+'_OWNER'] = r.ownerId ? ((user(r.ownerId)||{}).name || '—') : '—';
-      tokens[tag+'_PI'] = riskClassified(r) ? (r.probability + ' × ' + r.impact) : '—';
-      tokens[tag+'_SCORE'] = score==null ? '—' : (score + ' (' + band[0].toUpperCase() + band.slice(1) + ')');
-      tokens[tag+'_STRAT'] = r.strategy ? RISK_STRAT_LABEL[r.strategy] : '—';
-      tokens[tag+'_STATUS'] = r.status ? RISK_STATUS_LABEL[r.status] : '—';
-    } else {
-      tokens[tag+'_TEXT'] = tokens[tag+'_OWNER'] = tokens[tag+'_PI'] = tokens[tag+'_SCORE'] = tokens[tag+'_STRAT'] = tokens[tag+'_STATUS'] = '';
-    }
-  }
-
-  toast('Building PowerPoint…');
+  /* everything, including reading the project's own data, runs inside this
+     try so a failure always surfaces as a toast — before this, an early
+     throw (e.g. no project open) just vanished as an unhandled rejection,
+     which looked like clicking the button did nothing at all */
   try {
+    if(typeof DecompressionStream === 'undefined' || typeof CompressionStream === 'undefined'){
+      toast('This browser can’t build the PowerPoint export — try a recent Chrome, Edge, Firefox or Safari');
+      return;
+    }
+    const p = proj();
+    if(!p){ toast('Open a project first'); return; }
+    const c = charterOf(p);
+    const risks = (c.risks||[]).slice().sort((a,b) => (riskClassified(b)?riskScore(b):-1) - (riskClassified(a)?riskScore(a):-1));
+    const shown = risks.slice(0, 10);
+    const ts = projTasks(p.id);
+    const pct = ts.length ? Math.round(ts.filter(t=>t.completed).length / ts.length * 100) : 0;
+    const overdue = ts.filter(isOverdue).length;
+    const dueWeek = ts.filter(t => !t.completed && t.dueDate && t.dueDate >= todayStr() && t.dueDate <= todayStr(7)).length;
+    const lu = (p.updates||[])[0];
+    const classified = risks.filter(riskClassified);
+    const withRes = classified.filter(riskResClassified);
+    const inherentTotal = classified.reduce((a,r)=>a+riskScore(r), 0);
+    const residualTotal = withRes.reduce((a,r)=>a+riskResScore(r), 0);
+
+    const tokens = {
+      PROJECT_NAME: p.name, SUBTITLE: 'Project & Risk Status Report',
+      DATE: new Date().toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'}),
+      STATUS: p.status || 'On track', PCT: pct + '%', OVERDUE: String(overdue), DUE_WEEK: String(dueWeek),
+      LATEST_UPDATE: lu ? lu.text : 'No status update posted yet.'
+    };
+    for(let i=0;i<10;i++){
+      const r = shown[i], tag = 'R'+(i+1);
+      if(r){
+        const score = riskClassified(r) ? riskScore(r) : null;
+        const band = score==null ? null : riskBand(score);
+        tokens[tag+'_TEXT'] = r.text || '(untitled risk)';
+        tokens[tag+'_OWNER'] = r.ownerId ? ((user(r.ownerId)||{}).name || '—') : '—';
+        tokens[tag+'_PI'] = riskClassified(r) ? (r.probability + ' × ' + r.impact) : '—';
+        tokens[tag+'_SCORE'] = score==null ? '—' : (score + ' (' + band[0].toUpperCase() + band.slice(1) + ')');
+        tokens[tag+'_STRAT'] = r.strategy ? RISK_STRAT_LABEL[r.strategy] : '—';
+        tokens[tag+'_STATUS'] = r.status ? RISK_STATUS_LABEL[r.status] : '—';
+      } else {
+        tokens[tag+'_TEXT'] = tokens[tag+'_OWNER'] = tokens[tag+'_PI'] = tokens[tag+'_SCORE'] = tokens[tag+'_STRAT'] = tokens[tag+'_STATUS'] = '';
+      }
+    }
+
+    toast('Building PowerPoint…');
     const zipBytes = Uint8Array.from(atob(PPTX_TEMPLATE_B64), ch => ch.charCodeAt(0));
     const parts = await zipRead(zipBytes);
     for(const path of ['ppt/slides/slide1.xml', 'ppt/slides/slide2.xml', 'ppt/slides/slide3.xml']){
@@ -9406,6 +9411,7 @@ async function exportAlfaLavalPptx(){
     else toast('Exported: ' + a.download);
     logAct('exported an Alfa Laval PowerPoint report for ' + p.name);
   } catch(e){
+    console.error('Alfa Laval PPTX export failed', e);
     toast('Export failed: ' + ((e && e.message) || e));
   }
 }
