@@ -1488,6 +1488,36 @@
   .ch-mini:hover{color:var(--text);box-shadow:var(--hl), var(--d2);transform:translateY(-1px)}
   .ch-risk .ch-mini{margin-left:0;flex-shrink:0}
   .ch-note{margin-top:10px;font-size:11.5px;color:var(--text-3);line-height:1.45;font-style:italic}
+
+  /* --- risk analysis --- */
+  .rk-stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .rk-stat{flex:1;min-width:120px;border:1px solid var(--border);border-radius:13px;padding:11px 14px;background-image:var(--gloss);box-shadow:var(--hl),var(--d1)}
+  .rk-stat b{display:block;font-size:22px;font-weight:750;line-height:1.1}
+  .rk-stat i{font-style:normal;font-size:11.5px;color:var(--text-2)}
+  .rk-stat.warn b{color:var(--red-ink)}
+  .rk-table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:12.5px}
+  .rk-table th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--text-3);padding:0 8px 2px}
+  .rk-table td{padding:7px 8px;background:var(--bg-soft);border-top:1px solid var(--border);border-bottom:1px solid var(--border);vertical-align:middle}
+  .rk-table tr td:first-child{border-left:1px solid var(--border);border-radius:9px 0 0 9px}
+  .rk-table tr td:last-child{border-right:1px solid var(--border);border-radius:0 9px 9px 0}
+  .rk-table input[type=text],.rk-table select{border:1px solid transparent;background:transparent;font:inherit;color:inherit;width:100%;border-radius:6px;padding:3px 5px}
+  .rk-table input[type=text]:hover,.rk-table select:hover{border-color:var(--border-strong)}
+  .rk-table input[type=text]:focus,.rk-table select:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+  .rk-score{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;font-weight:700;font-size:11.5px;color:#fff}
+  .rk-score.none{background:var(--border-strong);color:var(--text-2)}
+  .rk-del{opacity:0;background:none;border:none;color:var(--text-3);font-size:16px;cursor:pointer;line-height:1}
+  .rk-table tr:hover .rk-del{opacity:1}
+  .rk-matrix-wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+  .rk-matrix-wrap svg{flex:none}
+  .rk-legend{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--text-2);padding-top:6px}
+  .rk-legend span{display:flex;align-items:center;gap:7px}
+  .rk-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .rk-bars{display:flex;flex-direction:column;gap:14px;margin-top:4px}
+  .rk-bar-row{display:flex;flex-direction:column;gap:4px}
+  .rk-bar-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--text-2)}
+  .rk-bar-track{height:10px;border-radius:6px;background:var(--border);overflow:hidden}
+  .rk-bar-fill{height:100%;border-radius:6px}
+  .rk-empty{font-size:12.5px;color:var(--text-3);padding:4px 2px}
   .ch-asked{font-size:10.5px;color:var(--text-3);padding-left:7px;margin-top:1px;text-decoration:none;font-style:normal}
   /* --- risk mitigation --- */
   .ch-risk.no-action{opacity:.72}
@@ -1652,6 +1682,7 @@
         <div class="tab" data-view="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.2 7.3 10 16M16.8 7.3 14 16M7.5 6h9"/></svg><span data-lex="tab_map">War Map</span></div>
         <div class="tab" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-lex="tab_dash">Scrying Orb</span></div>
         <div class="tab" data-view="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span data-lex="tab_hours">Ledger</span></div>
+        <div class="tab" data-view="risks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg><span data-lex="tab_risk">Risks</span></div>
       </div>
     </header>
     <div class="view" id="view"></div>
@@ -2162,7 +2193,7 @@ const stamp = o => { o.updatedAt = Date.now(); o.updatedBy = currentUserId; };
 const LEX = {
   dnd: { nav_today:"Today's Watch", nav_home:'Tavern', nav_myq:'My Quests', nav_inbox:'Missives', nav_war:'War Room', nav_chron:'Chronicles',
     nav_act:'Adventure Log', nav_trash:'Graveyard', nav_admin:'Dungeon Master', nav_help:'Handbook',
-    sec_projects:'Campaigns', tab_charter:'The Pact', tab_list:'Quest Log', tab_board:'Quest Board', tab_tl:'Journey', tab_map:'War Map', tab_dash:'Scrying Orb', tab_hours:'Ledger',
+    sec_projects:'Campaigns', tab_charter:'The Pact', tab_list:'Quest Log', tab_board:'Quest Board', tab_tl:'Journey', tab_map:'War Map', tab_dash:'Scrying Orb', tab_hours:'Ledger', tab_risk:'Omens',
     btn_newtask:'+ New quest', btn_newproj:'+ New campaign', addrow:'+ New quest...', addchapter:'+ Add chapter',
     modal_task_h:'New quest', modal_task_btn:'Add quest', modal_proj_h:'New campaign', modal_proj_btn:'Create campaign',
     lbl_projname:'Campaign name', col_task:'Quest', lbl_assignee:'Hero', all_assignees:'All heroes',
@@ -2175,7 +2206,7 @@ const LEX = {
     pf_deadline:'Campaign deadline', pf_rename:'Rename war council', pf_del:'Disband war council' },
   std: { nav_today:'Today', nav_home:'Home', nav_myq:'My Tasks', nav_inbox:'Inbox', nav_war:'Portfolio', nav_chron:'Reports',
     nav_act:'Activity', nav_trash:'Trash', nav_admin:'Admin', nav_help:'Help',
-    sec_projects:'Projects', tab_charter:'Charter', tab_list:'List', tab_board:'Board', tab_tl:'Timeline', tab_map:'Map', tab_dash:'Dashboard', tab_hours:'Hours',
+    sec_projects:'Projects', tab_charter:'Charter', tab_list:'List', tab_board:'Board', tab_tl:'Timeline', tab_map:'Map', tab_dash:'Dashboard', tab_hours:'Hours', tab_risk:'Risks',
     btn_newtask:'+ Add task', btn_newproj:'+ New project', addrow:'+ Add task...', addchapter:'+ Add section',
     modal_task_h:'Add task', modal_task_btn:'Add task', modal_proj_h:'New project', modal_proj_btn:'Create project',
     lbl_projname:'Project name', col_task:'Task name', lbl_assignee:'Assignee', all_assignees:'All assignees',
@@ -5327,6 +5358,215 @@ function bindCharter(p){
     chSave(p, cc => { const rr = (cc.risks||[]).find(x=>x.id===el.dataset.chmit); if(rr) rr.taskId = t.id; });
     logAct('created a mitigation for a charter risk');
     toast(LX('⚔ Countermeasure added, due ','Mitigation added, due ') + fmtDate(t.dueDate));
+  });
+}
+
+/* ================= Risk analysis =================
+   Builds on the exact same charter.risks[] the charter card already writes to — rating a
+   risk here (probability × impact, response strategy, owner, trigger, residual rating)
+   just adds fields to the same object. The charter's own quick risk list (text + one
+   level + a mitigation link) keeps working unchanged; this view is where a risk gets
+   the fuller treatment once someone has time to sit with it. */
+const RISK_STRATS = ['mitigate','avoid','transfer','accept'];
+const RISK_STRAT_LABEL = {
+  mitigate: LX('Mitigate','Mitigate'), avoid: LX('Avoid','Avoid'),
+  transfer: LX('Transfer','Transfer'), accept: LX('Accept','Accept')
+};
+const RISK_STATUSES = ['open','triggered','closed'];
+const RISK_STATUS_LABEL = {
+  open: LX('Open','Open'), triggered: LX('Triggered','Triggered'), closed: LX('Closed','Closed')
+};
+const riskClassified = r => r.probability != null && r.impact != null;
+const riskScore = r => riskClassified(r) ? (+r.probability * +r.impact) : null;
+const riskResClassified = r => r.resProbability != null && r.resImpact != null;
+const riskResScore = r => riskResClassified(r) ? (+r.resProbability * +r.resImpact) : null;
+const riskBand = score => score == null ? 'none' : score >= 15 ? 'high' : score >= 8 ? 'medium' : 'low';
+const RISK_BAND_COLOR = {high:'var(--red)', medium:'var(--amber)', low:'var(--green)', none:'var(--border-strong)'};
+const riskColor = score => RISK_BAND_COLOR[riskBand(score)];
+/* "—" everywhere a field is still unrated: a risk is allowed to sit half-filled-in
+   between meetings rather than forcing a guess just to clear a required field */
+const rkOpts = (opts, cur) => '<option value="">—</option>' +
+  opts.map(o => `<option value="${o[0]}" ${String(o[0])===String(cur??'')?'selected':''}>${esc(o[1])}</option>`).join('');
+
+function rSave(p, fn){ const c = charterOf(p); fn(c); stamp(p); save(); renderRisks(); }
+
+/* 5×5 probability × impact grid; each classified risk is a numbered dot. When a risk
+   also has a residual rating, a second hollow dot (joined by a dashed arrow) shows where
+   it moved to after mitigation — the before/after in one picture instead of two tables. */
+function riskMatrixSvg(risks, showResidual){
+  const cell = 46, padL = 34, padB = 30, n = 5;
+  const W = padL + n*cell + 10, H = padB + n*cell + 26;
+  const x = v => padL + (v-1)*cell;
+  const y = v => H - padB - v*cell;
+  let bg = '';
+  for(let pr=1; pr<=n; pr++) for(let im=1; im<=n; im++){
+    bg += `<rect x="${x(pr)}" y="${y(im)}" width="${cell}" height="${cell}" fill="${riskColor(pr*im)}" opacity="0.16" stroke="var(--bg)" stroke-width="1"/>`;
+  }
+  let axis = '';
+  for(let k=1;k<=n;k++){
+    axis += `<text x="${x(k)+cell/2}" y="${H-padB+15}" text-anchor="middle" font-size="11" fill="var(--text-3)">${k}</text>`;
+    axis += `<text x="${padL-9}" y="${y(k)+cell/2+4}" text-anchor="end" font-size="11" fill="var(--text-3)">${k}</text>`;
+  }
+  let dots = '';
+  risks.forEach((r, idx) => {
+    if(!riskClassified(r)) return;
+    const cx = x(+r.probability)+cell/2, cy = y(+r.impact)+cell/2;
+    if(showResidual && riskResClassified(r)){
+      const rx = x(+r.resProbability)+cell/2, ry = y(+r.resImpact)+cell/2;
+      if(rx !== cx || ry !== cy)
+        dots += `<line x1="${cx}" y1="${cy}" x2="${rx}" y2="${ry}" stroke="var(--text-3)" stroke-width="1.4" stroke-dasharray="3 3" marker-end="url(#rkArrow)"/>`;
+      dots += `<circle cx="${rx}" cy="${ry}" r="8" fill="none" stroke="${riskColor(riskResScore(r))}" stroke-width="2.5"/>`;
+    }
+    dots += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="${riskColor(riskScore(r))}" stroke="var(--bg)" stroke-width="2"/>`;
+    dots += `<text x="${cx}" y="${cy+3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${idx+1}</text>`;
+  });
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${LX('Risk matrix','Risk matrix')}">
+    <defs><marker id="rkArrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8z" fill="var(--text-3)"/></marker></defs>
+    ${bg}${axis}
+    <text x="${padL+n*cell/2}" y="${H-2}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-2)">${LX('Probability','Probability')}</text>
+    <text x="11" y="${(H-padB)/2}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-2)" transform="rotate(-90 11 ${(H-padB)/2})">${LX('Impact','Impact')}</text>
+    ${dots}
+  </svg>`;
+}
+
+function renderRisks(){
+  const p = proj();
+  const c = charterOf(p);
+  const risks = c.risks || [];
+  const team = assignableUsers(p);
+  const classified = risks.filter(riskClassified);
+  const withRes = classified.filter(riskResClassified);
+  const highCount = classified.filter(r => riskBand(riskScore(r)) === 'high').length;
+  const needsAttn = risks.filter(r => r.text && riskClassified(r) && riskBand(riskScore(r)) !== 'low' && (!r.ownerId || !r.strategy)).length;
+
+  const inherentTotal = classified.reduce((a,r)=>a+riskScore(r), 0);
+  const residualTotal = withRes.reduce((a,r)=>a+riskResScore(r), 0);
+  const maxBar = Math.max(inherentTotal, residualTotal, 1);
+
+  const num5 = [[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']];
+  const row = (r, idx) => {
+    const score = riskScore(r), resScore = riskResScore(r);
+    const mt = r.taskId ? db.tasks.find(x=>x.id===r.taskId && !x.deleted) : null;
+    return `<tr data-rkid="${r.id}">
+      <td style="width:22px;text-align:center;color:var(--text-3);font-weight:700">${idx+1}</td>
+      <td style="min-width:190px"><input type="text" data-rkf="text" value="${esc(r.text||'')}" placeholder="${LX('Describe the risk…','Describe the risk…')}"></td>
+      <td style="min-width:100px"><input type="text" data-rkf="category" value="${esc(r.category||'')}" placeholder="${LX('Category','Category')}"></td>
+      <td style="min-width:120px"><select data-rkf="ownerId">${rkOpts(team.map(u=>[u.id,u.name]), r.ownerId)}</select></td>
+      <td style="width:54px"><select data-rkf="probability">${rkOpts(num5, r.probability)}</select></td>
+      <td style="width:54px"><select data-rkf="impact">${rkOpts(num5, r.impact)}</select></td>
+      <td style="width:38px;text-align:center"><span class="rk-score ${score==null?'none':''}" style="background:${riskColor(score)}">${score??'—'}</span></td>
+      <td style="min-width:110px"><select data-rkf="strategy">${rkOpts(RISK_STRATS.map(s=>[s,RISK_STRAT_LABEL[s]]), r.strategy)}</select></td>
+      <td style="min-width:140px"><input type="text" data-rkf="trigger" value="${esc(r.trigger||'')}" placeholder="${LX('Early warning sign…','Early warning sign…')}"></td>
+      <td style="min-width:90px"><select data-rkf="status">${rkOpts(RISK_STATUSES.map(s=>[s,RISK_STATUS_LABEL[s]]), r.status)}</select></td>
+      <td style="width:54px"><select data-rkf="resProbability">${rkOpts(num5, r.resProbability)}</select></td>
+      <td style="width:54px"><select data-rkf="resImpact">${rkOpts(num5, r.resImpact)}</select></td>
+      <td style="width:38px;text-align:center"><span class="rk-score ${resScore==null?'none':''}" style="background:${riskColor(resScore)}">${resScore??'—'}</span></td>
+      <td style="min-width:105px">${mt
+        ? `<span class="ch-mit ${mt.completed?'done':''} ${isOverdue(mt)?'late':''}" data-goto="${mt.id}" title="${LX('Open the mitigation task','Open the mitigation task')}">${mt.completed?'✓':'→'} ${esc(mt.name.slice(0,22))}</span>`
+        : `<button class="ch-mini" data-rkmit="${r.id}">+ ${LX('mitigation','mitigation')}</button>`}</td>
+      <td style="width:22px"><button class="rk-del" data-rkdel="${r.id}" title="${LX('Remove','Remove')}">×</button></td>
+    </tr>`;
+  };
+
+  $('#view').innerHTML = `<div class="charter" style="--pc:${p.color}">
+    <div class="ch-grid">
+      <section class="ch-card span12">
+        <h3>${LX('Risk register','Risk register')}
+          <span class="ch-hint">${LX('probability × impact, response and residual rating — one row per risk','probability × impact, response and residual rating — one row per risk')}</span></h3>
+        <div class="rk-stats">
+          <div class="rk-stat"><b>${risks.length}</b><i>${LX('risks logged','risks logged')}</i></div>
+          <div class="rk-stat"><b>${classified.length}</b><i>${LX('rated','rated')}</i></div>
+          <div class="rk-stat ${highCount?'warn':''}"><b>${highCount}</b><i>${LX('high exposure','high exposure')}</i></div>
+          <div class="rk-stat ${needsAttn?'warn':''}"><b>${needsAttn}</b><i>${LX('rated but no owner/response','rated but no owner or response')}</i></div>
+        </div>
+        ${risks.length ? `<div style="overflow-x:auto"><table class="rk-table">
+          <thead><tr><th></th><th>${LX('Risk','Risk')}</th><th>${LX('Category','Category')}</th><th>${LX('Owner','Owner')}</th>
+            <th>${LX('Prob.','Prob.')}</th><th>${LX('Impact','Impact')}</th><th>${LX('Score','Score')}</th>
+            <th>${LX('Response','Response')}</th><th>${LX('Trigger','Trigger')}</th><th>${LX('Status','Status')}</th>
+            <th>${LX('Res. P','Res. P')}</th><th>${LX('Res. I','Res. I')}</th><th>${LX('Res. score','Res. score')}</th>
+            <th>${LX('Mitigation','Mitigation')}</th><th></th></tr></thead>
+          <tbody>${risks.map(row).join('')}</tbody>
+        </table></div>` : `<div class="rk-empty">${LX('No risks logged yet for this project.','No risks logged yet for this project.')}</div>`}
+        <div class="ch-add" id="rkAdd">+ ${LX('Add risk','Add risk')}</div>
+      </section>
+
+      <section class="ch-card span6">
+        <h3>${LX('Risk matrix','Risk matrix')}
+          <span class="ch-hint">${LX('inherent, with residual where rated','inherent, with residual where rated')}</span></h3>
+        ${classified.length ? `<div class="rk-matrix-wrap">
+          ${riskMatrixSvg(risks, true)}
+          <div class="rk-legend">
+            <span><i style="background:var(--green)"></i>${LX('Low (1–7)','Low (1–7)')}</span>
+            <span><i style="background:var(--amber)"></i>${LX('Medium (8–14)','Medium (8–14)')}</span>
+            <span><i style="background:var(--red)"></i>${LX('High (15–25)','High (15–25)')}</span>
+            <span style="margin-top:6px">● ${LX('inherent','inherent')} &nbsp; ○ ${LX('residual','residual')}</span>
+          </div>
+        </div>` : `<div class="rk-empty">${LX('Rate a risk’s probability and impact to see it here.','Rate a risk’s probability and impact to see it here.')}</div>`}
+      </section>
+
+      <section class="ch-card span6">
+        <h3>${LX('Residual exposure','Residual exposure')}
+          <span class="ch-hint">${LX('before vs after mitigation','before vs after mitigation')}</span></h3>
+        ${withRes.length ? `<div class="rk-bars">
+          <div class="rk-bar-row"><div class="rk-bar-lbl"><span>${LX('Before mitigation','Before mitigation')}</span><b>${inherentTotal}</b></div>
+            <div class="rk-bar-track"><div class="rk-bar-fill" style="width:${Math.round(inherentTotal/maxBar*100)}%;background:var(--red)"></div></div></div>
+          <div class="rk-bar-row"><div class="rk-bar-lbl"><span>${LX('After mitigation','After mitigation')}</span><b>${residualTotal}</b></div>
+            <div class="rk-bar-track"><div class="rk-bar-fill" style="width:${Math.round(residualTotal/maxBar*100)}%;background:var(--green)"></div></div></div>
+          <div class="ch-note">${withRes.length} ${LX('of','of')} ${classified.length} ${LX('rated risks have a residual rating — only those count in this total.','rated risks have a residual rating — only those count in this total.')}</div>
+        </div>` : `<div class="rk-empty">${LX('Rate the residual probability and impact of at least one risk to compare before vs after.','Rate the residual probability and impact of at least one risk to compare before vs after.')}</div>`}
+      </section>
+    </div>
+  </div>`;
+
+  bindRisks(p);
+}
+
+function bindRisks(p){
+  const c = charterOf(p);
+  document.querySelectorAll('[data-rkf]').forEach(el => {
+    const commit = () => {
+      const tr = el.closest('[data-rkid]'); if(!tr) return;
+      const id = tr.dataset.rkid, field = el.dataset.rkf;
+      const numeric = ['probability','impact','resProbability','resImpact'].includes(field);
+      let v = el.value;
+      rSave(p, cc => {
+        const r = (cc.risks||[]).find(x=>x.id===id); if(!r) return;
+        if(numeric) r[field] = v === '' ? null : +v;
+        else r[field] = v === '' ? (field==='ownerId'?null:'') : v;
+      });
+    };
+    if(el.tagName === 'SELECT') el.onchange = commit; else el.onblur = commit;
+  });
+  $('#rkAdd').onclick = () => {
+    rSave(p, cc => { cc.risks = cc.risks || []; cc.risks.push({id:uid(), text:'', level:'medium',
+      category:'', ownerId:null, probability:null, impact:null, resProbability:null, resImpact:null,
+      strategy:'', trigger:'', status:'open'}); });
+    setTimeout(() => { const last = document.querySelector('.rk-table tbody tr:last-child input[data-rkf="text"]'); if(last) last.focus(); }, 0);
+  };
+  document.querySelectorAll('[data-rkdel]').forEach(el => el.onclick = () => {
+    rSave(p, cc => { cc.risks = (cc.risks||[]).filter(x=>x.id!==el.dataset.rkdel); });
+  });
+  document.querySelectorAll('.ch-mit[data-goto]').forEach(el => el.onclick = e => { e.stopPropagation(); goToTask(el.dataset.goto); });
+  /* same idea as the charter's own mitigation button: turn a rated risk into a real,
+     datable task — due sooner the higher its score, since that is the one honest signal
+     a half-filled-in register can give about how urgent the response is */
+  document.querySelectorAll('[data-rkmit]').forEach(el => el.onclick = () => {
+    const r = (c.risks||[]).find(x=>x.id===el.dataset.rkmit);
+    if(!r || !r.text){ toast(LX('Describe the risk first','Describe the risk first')); return; }
+    const band = riskClassified(r) ? riskBand(riskScore(r)) : (r.level==='high'?'high':r.level==='low'?'low':'medium');
+    const days = band === 'high' ? 7 : band === 'medium' ? 14 : 30;
+    const t = {id:uid(), projectId:p.id, sectionId:(p.sections[0]||{}).id,
+      name: LX('Mitigate: ','Mitigate: ') + r.text.slice(0, 60),
+      assigneeId: r.ownerId || currentUserId, startDate:null, dueDate: todayStr(days),
+      priority: band === 'high' ? 'High' : band === 'medium' ? 'Medium' : 'Low',
+      status:'On track', completed:false, description: LX('Mitigation for a risk recorded in the risk register.','Mitigation for a risk recorded in the risk register.'),
+      order: Math.max(0, ...projTasks(p.id).map(x=>x.order??0)) + 1,
+      createdAt:Date.now(), updatedAt:Date.now(), updatedBy:currentUserId,
+      comments:[], subtasks:[], blockedBy:[], fields:{}, deleted:false};
+    db.tasks.push(t);
+    rSave(p, cc => { const rr = (cc.risks||[]).find(x=>x.id===el.dataset.rkmit); if(rr) rr.taskId = t.id; });
+    logAct('created a mitigation for a registered risk');
+    toast(LX('Mitigation added, due ','Mitigation added, due ') + fmtDate(t.dueDate));
   });
 }
 
@@ -9028,7 +9268,7 @@ function render(){
     return;
   }
   renderTopbar();
-  ({charter:renderCharter, list:renderList, board:renderBoard, timeline:renderTimeline, map:renderMap, dashboard:renderDashboard, hours:renderHours}[db.currentView]||renderList)();
+  ({charter:renderCharter, list:renderList, board:renderBoard, timeline:renderTimeline, map:renderMap, dashboard:renderDashboard, hours:renderHours, risks:renderRisks}[db.currentView]||renderList)();
 }
 
 /* ================= Login ================= */
@@ -10860,7 +11100,7 @@ if(!currentUserId || !me()) showLogin();
     if(n === 0) throw new Error(T('notDm'));
     return d;
   }
-  const PROJ_VIEWS = ['charter','list','board','timeline','map','dashboard','hours','today','activity','trash','reports','help'];
+  const PROJ_VIEWS = ['charter','list','board','timeline','map','dashboard','hours','risks','today','activity','trash','reports','help'];
   function applyData(d, view){
     db = emptyDb();
     ['users','projects','tasks','hours','activity','notifications'].forEach(k => db[k] = Array.isArray(d[k]) ? d[k] : []);
